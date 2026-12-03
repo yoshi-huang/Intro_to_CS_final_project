@@ -1,7 +1,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../config.h"
 #include "storage.h"
+
 int NEXT_BATCH_ID = 1;
 
 Storage* createStorage(){
