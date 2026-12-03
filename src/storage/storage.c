@@ -1,0 +1,122 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "../config.h"
+#include "storage.h"
+
+int NEXT_BATCH_ID = 1;
+
+Storage* createStorage(){
+
+    Storage* storage = (Storage*)malloc(sizeof(Storage));
+    if (storage == NULL) return NULL;
+
+    storage->count = 0;
+    storage->head = NULL;
+    storage->tail = NULL;
+
+    return storage;
+};
+
+int createProduct(Storage* storage, char pid[16], char name[32]){
+
+    if (storage == NULL) return 1;
+    
+    Product* new_product = (Product*)malloc(sizeof(Product));
+    if (new_product == NULL) return 1;
+
+    strcpy(new_product->pid , pid );
+    strcpy(new_product->name, name);
+    new_product->price = -1  ;
+    new_product->front = NULL;
+    new_product->next  = NULL;
+
+    if(storage->head == NULL){
+        storage->head = new_product;
+        storage->tail = new_product;
+    }else{
+        storage->tail->next = new_product;
+        storage->tail       = new_product;
+    }
+    storage->count += 1;
+
+    return 0;
+};
+
+Product* findProduct(Storage* storage, char pid[16]){
+
+    if (storage == NULL) return NULL;
+
+    Product* search = storage->head;
+
+    while(search != NULL){
+        if (strcmp(search->pid, pid) == 0) return search;
+        search = search->next;
+    }
+    return NULL;
+};
+
+int addBatch(Storage* storage, char pid[16], int qty, int cost){
+
+    if (storage == NULL) return 1;
+
+    Product* product = findProduct(storage, pid);
+    if (product == NULL) return 1;
+
+    Batch* batch = (Batch*)malloc(sizeof(Batch));
+    if (batch == NULL) return 1;
+
+    batch->bid = NEXT_BATCH_ID;
+    batch->qty  = qty;
+    batch->cost = cost;
+    batch->next = NULL;
+
+    NEXT_BATCH_ID += 1;
+
+    // enqueue this batch
+    Batch* product_rear = product->front;
+    if (product_rear == NULL) 
+        product->front = batch;
+    else {
+        while (product_rear->next != NULL) product_rear = product_rear->next;
+        product_rear->next = batch;
+    }
+
+    return 0;
+};
+
+Item* deductStock(Storage* storage, char pid[16]){
+
+    if (storage == NULL) return NULL;
+
+    Product* product = findProduct(storage, pid);
+    if (product == NULL) return NULL;
+
+    Batch* product_front = product->front;
+    if (product_front == NULL) return NULL;
+
+    int cost = product_front->cost;
+    int bid  = product_front->bid;
+
+    // createItem
+    if (product->price < 0) return NULL;
+    
+    Item* item = (Item*)malloc(sizeof(Item));
+    if (item == NULL) return NULL;
+
+    strcpy(item->pid , product->pid );
+    strcpy(item->name, product->name);
+    item->price = product->price;
+    item->bid   = bid;
+    item->cost  = cost;
+
+    product_front->qty -= 1;
+
+    // dequeue this batch
+    if (product_front->qty == 0){
+        product->front = product_front->next;
+        free(product_front);
+    }
+    
+    return item;
+};
