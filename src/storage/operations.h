@@ -1,5 +1,8 @@
-#ifndef OPERATION_H
-#define OPERATION_H
+#ifndef STORAGE_OPERATION_H
+#define STORAGE_OPERATION_H
+
+#include "../config.h"
+#include "storage.h"
 
 /* 
  * Parse a stock line into pid, name, qty, and cost. 

@@ -46,6 +46,12 @@ typedef struct Item {
 Storage* createStorage();
 
 /*
+ * Free storage and its products and batches.
+ * Return 0 on success, or 1 if storage is NULL.
+ */
+int destroyStorage(Storage* storage);
+
+/*
  * Add a product to storage. 
  * Return 0 on success, or 1 on failure.
  */

@@ -18,6 +18,31 @@ Storage* createStorage(){
     return storage;
 };
 
+int destroyStorage(Storage* storage) {
+
+    if (storage == NULL) return 1;
+
+    Product* product = storage->head;
+
+    while (product != NULL) {
+
+        Batch* batch = product->front;
+
+        while (batch != NULL) {
+            Batch* next_batch = batch->next;
+            free(batch);
+            batch = next_batch;
+        }
+
+        Product* next_product = product->next;
+        free(product);
+        product = next_product;
+    }
+
+    free(storage);
+    return 0;
+}
+
 int createProduct(Storage* storage, char pid[16], char name[32]){
 
     if (storage == NULL) return 1;
