@@ -1,97 +1,288 @@
-# Final Project: Resource Package
+# 階段性報告：商店庫存與結帳系統
 
-Unzip this package and use the folder as your **project folder**: write your `.c` and `.h` files next to these files.
+> 日期：2026-12-03 20:35
 
-| Item | What it is |
-| --- | --- |
-| `assignment.pdf` | The assignment. Read it first |
-| `Makefile` | Builds your program. List your files in it |
-| `checker.c` | Runs your program on the public tests |
-| `tests/P01` to `tests/P10` | The 10 public tests |
+## 一、規格整理
 
-`checker.c` is a separate tool with its own `main`. Do not list it in the Makefile or add it to an IDE project; otherwise the build fails with `multiple definition of 'main'`.
+原始規格（`assignment.pdf`）按照指令逐條說明系統功能。這種寫法雖然能清楚列出每個指令的要求，但讀者需要自己整理不同指令之間的關係，才能理解整個系統在做什麼。
 
-## Quick start
+因此，我另外整理了一份白話版的規格，希望讓規格更容易理解，也方便後續實作。
 
-Open a terminal in the project folder (VS Code: *Terminal > New Terminal*), then:
+整理時主要做了以下幾件事：
 
-1. **Build your program.** List your `.c` and `.h` files in `Makefile`, then run `mingw32-make` (Windows) or `make` (macOS/Linux). This creates `inventory.exe` (macOS/Linux: `inventory`).
-2. **Build the checker once:** `gcc checker.c -o checker`
-3. **Run the checker:** `./checker`
+### 1. 先說明系統要管理哪些資料
 
-After each change to your code, repeat steps 1 and 3.
+原始規格直接從指令開始說明，讀者可能還不知道指令操作的資料是什麼。
 
-## Building with make
+因此，重寫版先介紹系統需要管理的資料，包括：
 
-Edit only these two lines of `Makefile`:
+- Product：商品基本資料。
+- Batch：商品的進貨批次與庫存。
+- Cart：顧客的購物車。
+- Promotion：促銷規則。
+- 累積交易金額：記錄交易產生的營收、成本及利潤等數值。
 
-```make
-SRCS   = main.c store.c      # all .c files of your program (not checker.c)
-HDRS   = store.h             # all your .h files
+先理解這些資料，再看各個指令如何使用它們，會比較容易掌握系統的運作方式。
+
+### 2. 把 CHECKOUT 拆成五個步驟
+
+CHECKOUT 是整份作業中規則較多的指令，包含商品檢查、金額計算、庫存扣除、贈品處理及財務統計。
+
+如果直接閱讀原始規格，容易把這些不同階段的工作混在一起。
+
+因此，重寫版將 CHECKOUT 分成五個步驟：
+
+1. **檢查商品與庫存**：確認商品存在、價格已設定，而且庫存足夠。
+2. **計算應付金額**：根據商品售價與促銷規則，計算折扣及應付金額。
+3. **扣除購買商品的庫存**：依照 FIFO 規則扣除庫存。
+4. **決定並扣除贈品**：根據促銷規則選擇贈品，並扣除對應庫存。
+5. **更新累積金額**：記錄營收、商品成本及贈品成本，更新財務統計。
+
+每個步驟都分別說明需要哪些資料、要執行什麼操作，以及可能發生的錯誤。
+
+### 3. 將I/O格式集中整理
+
+原始規格中的格式說明分散在不同指令裡，例如：
+
+- 各指令的輸出格式。
+- IMPORT 使用的進貨檔案格式。
+- SAVE 使用的資料檔案格式。
+
+重寫版將這些格式集中整理，並搭配範例說明每個欄位的用途，方便實作時查閱。
+
+### 4. 加入完整操作範例
+
+規格最後加入一個從空商店開始，到完成第一筆交易的完整範例。
+
+範例列出每一行指令及其對應輸出，並逐步說明 TOTAL、COST、贈品成本及 PROFIT 的計算方式。
+
+這個範例除了幫助理解規格，也可以作為開發過程中的測試依據。
+
+---
+
+## 二、模組化設計
+
+### 2.1 為什麼要拆分模組？
+
+我希望將系統分成幾個各自負責不同工作的模組，而不是把所有資料和功能都放在同一個結構或檔案裡。
+
+在決定模組如何切分時，我主要考慮兩件事：
+
+1. **這份資料應該由誰管理？**
+2. **執行某項功能時，需要呼叫哪些模組？**
+
+例如，商品與庫存屬於 Storage 的管理範圍，購物車與結帳紀錄則屬於 Cart 的管理範圍。
+
+即使結帳時需要查詢商品庫存，也不代表 Cart 應該直接存取 Storage 的 linked list。Cart 應該透過 Storage 提供的函式取得資料或執行操作。
+
+我希望每個模組都能獨立管理自己的資料，其他模組則透過公開的函式介面使用它的功能。
+
+這樣修改某個模組時，就不需要連帶修改其他模組的內部程式。
+
+### 2.2 五個模組的工作分配
+
+目前將系統分成五個模組：
+
+| 模組 | 管理的資料 | 主要工作 |
+|---|---|---|
+| `storage` | Product、Batch | 管理商品資料、售價、庫存及進貨批次 |
+| `promotion` | Promotion | 管理促銷規則及折扣條件 |
+| `cart` | Cart、CartItem、Receipt | 管理購物車、結帳流程及交易紀錄 |
+| `finance` | 財務統計 | 管理 Revenue、COGS、Gift Cost、Profit |
+| `SL` | 不長期持有業務資料 | 負責 SAVE 和 LOAD，保存及還原各模組的資料 |
+
+各模組有自己的資料結構和功能，不應該直接修改其他模組管理的資料。
+
+![feature / storage](assets/feature_storage.png)
+![feature / promotion](assets/feature_promotion.png)
+
+- `storage` 不需要知道購物車如何運作。
+- `promotion` 不需要直接扣除商品庫存。
+- `cart` 不應該自行修改 Storage 的 Product 或 Batch。
+- `finance` 不需要知道商品庫存使用哪種 linked list。
+- `SL` 不需要知道各模組內部如何管理資料，只需要透過它們提供的介面保存及還原資料。
+
+### 2.3 模組之間如何合作？
+
+模組之間的依賴關係分成兩種：**業務操作**和**資料保存**。
+
+#### A. 業務操作依賴
+
+`cart` 是結帳流程的主要負責者。結帳時，它需要使用其他模組提供的功能：
+
+- 向 `storage` 查詢商品資料、售價及庫存，並在結帳時扣除庫存。
+- 向 `promotion` 查詢促銷規則，確認是否符合條件並計算優惠。
+- 將結帳結果交給 `finance`，更新營收及成本資料。
+
+其他模組不需要知道 Cart 的內部結構，也不需要主動呼叫 Cart。
+
+```mermaid
+flowchart TD
+    C["cart<br/>購物車與結帳"]
+    S["storage<br/>商品與庫存"]
+    P["promotion<br/>促銷規則"]
+    F["finance<br/>財務統計"]
+
+    C -->|"查詢商品、庫存、扣除庫存"| S
+    C -->|"查詢規則、計算優惠"| P
+    C -->|"提交結帳結果"| F
 ```
 
-Keep the other lines unchanged: the TA team builds every project on Linux with this Makefile. The line under `inventory:` must start with a TAB; if it starts with spaces, make stops with `missing separator`.
+#### B. 資料保存依賴
 
-**Windows: getting `mingw32-make`.** It comes with MinGW, together with `gcc`. Check with `gcc --version` and `mingw32-make --version`. If it is missing:
+`SL` 負責 SAVE 和 LOAD。
 
-- **Code::Blocks:** add `C:\Program Files\CodeBlocks\MinGW\bin` to `Path` (search for "Edit the system environment variables" > *Environment Variables* > `Path` > *New*), then open a new terminal.
-- **MSYS2:** run `pacman -S mingw-w64-ucrt-x86_64-make` in the MSYS2 terminal.
+SAVE 時，SL 需要取得各模組目前管理的資料，並依照規定格式寫入檔案。
 
-You can write and debug your code in any editor, but build it with make: the VS Code *Run* button and Code Runner compile only the open file.
+LOAD 時，SL 讀取檔案，再將資料交給對應模組，讓各模組還原自己的狀態。
 
-## Running the checker
+因此，四個業務模組都需要提供資料匯出及還原的函式。
 
-`./checker` runs the 10 public tests on `inventory.exe` (macOS/Linux: `inventory`) in the project folder and prints `PASS` or `FAIL` for each. It needs no options. Always start it from a terminal; double-clicking `checker.exe` does not run the tests.
+```mermaid
+flowchart TD
+    SL["SL<br/>Save / Load"]
 
-A failing test shows the first difference and the command in `input.txt` that printed it:
+    S["storage"]
+    P["promotion"]
+    C["cart"]
+    F["finance"]
 
-```text
-FAIL P05
-  Standard output: first difference at line 33, printed by input line 19: CHECKOUT C3
-          31 | RECEIPT C3
-          32 |   A x2 @100 = 200
-    Expected:
-          33 |   B x1 @3 *50% = 2
-          34 | TOTAL 202
-          35 | COST 80
-    Your output:
-          33 |   B x1 @3 *50% = 1
-          34 | TOTAL 201
-          35 | COST 80
-  Your output and saved files are kept in: ...\runs\P05
+    SL -->|"匯出 / 還原"| S
+    SL -->|"匯出 / 還原"| P
+    SL -->|"匯出 / 還原"| C
+    SL -->|"匯出 / 還原"| F
 ```
 
-The checker also tells you when the only difference is spaces (shown as `.`), a line is missing its newline, your program stops early, prints extra lines or a prompt, crashes, or `main` does not return 0. Line endings (Windows CRLF or LF) are ignored; everything else must match exactly.
+SL 不應該直接操作 Product、Batch、Cart 或 FinancialRecord 的 linked list。
 
-Each test runs in its own folder `runs/<test>`. Your output (`actual_output.txt`) and the files your program saved stay there, so you can compare them with `tests/<test>/expected_output.txt` and `tests/<test>/expected_files/`.
+各模組只需要提供自己的資料匯出與還原介面，SL 則負責處理整份 SAVE 檔案。
 
-On Windows there is no time limit: if the checker stays on one test, your program is probably in an endless loop; press Ctrl+C. On macOS and Linux a test is stopped after 10 seconds.
+### 2.4 為什麼 Promotion 要獨立成一個模組？
 
-## Suggested order
+促銷規則在兩個地方會被使用：
 
-Build the program in steps. After each step, the listed tests should pass.
+- 結帳時，Cart 需要查詢促銷條件並計算優惠。
+- SAVE / LOAD 時，SL 需要保存及還原促銷資料。
 
-| Step | Implement | Tests |
-| --- | --- | --- |
-| 1 | IMPORT, PRICE, QUERY, REPORT, QUIT | P02 |
-| 2 | CART, ADD, CHECKOUT with FIFO (no gifts yet: print `GIFT none`) | P03, P04, P10 |
-| 3 | PROMO | P05 |
-| 4 | Gifts | P06 |
-| 5 | SAVE, LOAD | P01, P07, P08 |
-| 6 | Every error message | P09 |
+如果把 Promotion 放進 Storage，Cart 就必須透過 Storage 才能取得促銷規則。這會讓 Storage 同時負責商品庫存與促銷功能，模組的工作範圍變得不清楚。
 
-You can add error handling along the way; P09 also checks file errors, so it passes only at the end.
+如果把 Promotion 放進 Cart，SL 就需要透過 Cart 才能保存促銷資料，增加不必要的依賴。
 
-The public tests show every output format and the basic rules. The hidden tests used for grading also check boundaries, combinations of rules and errors in detail, so test your own cases too.
+因此，我選擇讓 Promotion 獨立成一個模組。
 
-## Before you submit
+這樣 Cart 和 SL 都可以直接呼叫 Promotion 提供的函式，不需要透過其他模組取得促銷資料。
 
-- [ ] In a fresh copy of your repository, `make` builds `inventory` without errors, and there is no `implicit declaration` warning.
-- [ ] The Makefile lists every `.c` and `.h` file of your program (not `checker.c`) and keeps the template's other lines.
-- [ ] `./checker` passes the public tests.
-- [ ] Every `#include "..."` matches the real file name exactly, including upper and lower case: Linux does not find `store.h` from `#include "Store.h"`.
-- [ ] Only standard C: no `conio.h`, `windows.h`, `system("pause")`, `getch`, `itoa`, `fflush(stdin)`, `strdup`, `strtok_r`, `strcasecmp`, `stricmp` or `strlwr`. These may work on Windows but fail on Linux.
-- [ ] The program prints only the required output: no menus, prompts or debug messages.
-- [ ] `main` returns 0 after `QUIT`.
+### 2.5 為什麼 SL 要獨立成一個模組？
 
-You do not need to commit `checker.c`, `tests/`, `runs/`, `checker.exe` or `inventory.exe`.
+SAVE 和 LOAD 需要處理多個模組的資料，而且必須按照規定的格式和順序讀寫檔案。
+
+如果把這些工作分散在各個業務模組中，每個模組就需要自行處理檔案格式，也可能需要知道其他模組的資料保存方式。
+
+這會讓原本應該獨立的模組產生額外依賴。
+
+因此，我將 SAVE 和 LOAD 集中在 SL 模組。
+
+各業務模組只需要提供：
+
+- 將目前管理的資料匯出。
+- 使用讀取到的資料還原自己的狀態。
+
+至於檔案如何開啟、資料如何排列、各區段如何讀寫，則由 SL 負責統一處理。
+
+### 2.6 CHECKOUT 的呼叫流程
+
+CHECKOUT 是模組之間合作最多的功能，因此需要明確規定執行順序。
+
+最重要的原則是：
+
+**所有檢查都通過之前，不可以開始扣除庫存。**
+
+如果還沒確認整張購物車都能結帳，就先扣除部分商品庫存，後續又發生錯誤，便可能造成資料不一致。
+
+因此，CHECKOUT 分成檢查、計算及執行三個階段。
+
+```mermaid
+flowchart TD
+    Start(["執行 checkout()"])
+
+    subgraph Validation["第一階段：檢查"]
+        A["Storage：查詢商品、價格及庫存"]
+        B["Promotion：確認促銷條件"]
+        C{"所有檢查是否通過？"}
+    end
+
+    subgraph Calculation["第二階段：計算"]
+        D["計算商品應付金額"]
+        E["計算折扣及贈品"]
+    end
+
+    subgraph Execution["第三階段：執行"]
+        F["Storage：依 FIFO 扣除購買商品庫存"]
+        G["Storage：選取並扣除贈品庫存"]
+        H["Cart：建立 Receipt"]
+        I["Finance：記錄營收及成本"]
+    end
+
+    Fail(["結帳失敗"])
+    Done(["結帳完成"])
+
+    Start --> A --> B --> C
+    C -->|否| Fail
+    C -->|是| D --> E --> F --> G --> H --> I --> Done
+```
+
+各階段的工作如下：
+
+**第一階段：檢查**
+
+- Storage 提供商品價格與庫存資訊。
+- Promotion 確認購物車是否符合促銷條件。
+- 確認所有商品都可以正常結帳。
+
+**第二階段：計算**
+
+- 計算各商品的應付金額。
+- 計算折扣。
+- 決定符合條件的贈品。
+
+**第三階段：執行**
+
+- Storage 依照 FIFO 規則扣除購買商品的庫存。
+- Storage 扣除贈品庫存。
+- Cart 建立 Receipt，保存這筆交易的明細。
+- Finance 記錄這筆交易的營收與成本。
+
+只有在前面的檢查和計算都完成後，才會進入庫存扣除階段。
+
+實作時還需要處理執行階段可能發生的錯誤，避免只扣除部分庫存，卻沒有成功建立交易紀錄。
+
+---
+
+## 三、AI 使用說明
+
+| 工具 | 使用場景 |
+|---|---|
+| **GPT-6 Luna** | 協助撰寫 `.h` 檔中的函式與結構註釋；共同閱讀、整理及釐清作業規格。`store_system_plain_language_guide.md` 和 `module_new.md` 為整理成果。 |
+| **GPT-6 Sol** | 審閱 `.c` 檔，檢查指標使用、NULL 解參考、懸空指標，以及 `malloc()` / `free()` 的配對和記憶體釋放時機，並提出修正建議。 |
+| **Sonnet 4.5** | 協助撰寫及整理文件，包括本階段報告。 |
+| **Gemini 4 Neon** | 整理各檔案的I/O格式，並依照目前開發進度產生階段性測試資料。官方測試資料預計等所有功能完成後再使用。 |
+
+所有執行程式碼（`checker.c` 除外）均由本人撰寫，包括各檔案的功能分工，以及模組關係圖的設計與繪製（`feature_storage.png`、`feature_promotion.png`）。
+
+---
+
+## 四、目前進度與接下來的工作
+
+目前已完成原始規格的重新整理，也初步決定系統的五個模組及其分工。
+
+接下來預計依照以下順序進行：
+
+1. 確認各模組需要管理的資料結構。
+2. 定義各模組公開的函式介面，確認彼此需要傳遞哪些資料。
+3. 完成 Storage 和 Promotion 的基本功能。
+4. 完成 Cart 的購物車及結帳流程。
+5. 完成 Finance 的財務統計。
+6. 完成 SL 的 SAVE / LOAD。
+7. 整合所有模組，使用測試資料檢查各指令及完整交易流程。
+
+希望透過這樣的分工，讓每個模組都能先獨立完成及測試，再逐步整合成完整系統。

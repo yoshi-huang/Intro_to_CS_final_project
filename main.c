@@ -18,6 +18,7 @@ int main(){
     while(scanf("%s", command) == 1){
 
         if (strcmp(command, "QUIT") == 0){
+            printf("BYE\n");
             destroyStorage(storage);
             return 0;
         }
@@ -46,12 +47,13 @@ int main(){
             promo(&promotion, pid_A, pid_B, cnt, pro);
         }
 
+    // ============================ [DEBUGER] ============================
         #if DEBUG_FLAG == 1
         if (strcmp(command, "[help]") == 0){
             printf("  IMPORT <file_path>\n");
             printf("  PRICE  <pid> <price>\n");
             printf("  QUERY  <pid>\n");
-            printf("  PROMO  <pid_A> <count> <pid_B> <discount_percent>\n");
+            printf("  PROMO  <pid_A> <count> <pid_B> <discount>\n");
             printf("  QUIT\n");
             printf("--------------- [DEBUGER] ---------------\n");
             printf("  [Kill]    <pid>   <count>\n");
