@@ -13,8 +13,8 @@
 
 CC     = gcc
 CFLAGS = -std=c11 -Wall -Wextra
-SRCS   = src/main.c src/store.c
-HDRS   = src/store.h
+SRCS   = $(wildcard src/*/*.c) $(wildcard src/*.c) main.c
+HDRS   = $(wildcard src/*/*.h) $(wildcard src/*.h)
 
 inventory: $(SRCS) $(HDRS)
 	$(CC) $(CFLAGS) $(SRCS) -o inventory -lm
