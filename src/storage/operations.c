@@ -4,6 +4,7 @@
 
 #include "../config.h"
 #include "storage.h"
+#include "operations.h"
 
 int parseStockLine(const char* line, char* pid, char* name, int* qty, int* cost){
 
@@ -147,7 +148,7 @@ void kill(Storage* storage, char* pid, int count){
     printf("[DEBUG] [Kill] %s %d\n", pid, count);
     for(int i=0; i<count; i++){
 
-        Item* item = deductStock(storage, pid);
+        Item* item = popStock(storage, pid);
         if (item == NULL){
             printf("--- --- --- --- Out of stock --- --- --- ---\n");
             query(storage, pid);
@@ -155,7 +156,7 @@ void kill(Storage* storage, char* pid, int count){
             return;
         }
 
-        printf("  #%d price = %3d cost = %3d\n", item->bid, item->price, item->cost);
+        printf("  #%d price =%3d cost =%3d\n", item->bid, item->price, item->cost);
 
         if(product->front != NULL)
             printf("     batch left = %d\n", product->front->qty);
