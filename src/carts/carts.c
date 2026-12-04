@@ -130,9 +130,6 @@ CartItem* findCartItem(Cart* cart, char pid[16]){
     return NULL;
 };
 
-/*
- * Does not check storage (assume pid exist)
- */
 int addCartItem(CartList* cartlist, char cid[16], char pid[16], int qty){
 
     if (cartlist == NULL) return 1;
@@ -173,16 +170,56 @@ int addCartItem(CartList* cartlist, char cid[16], char pid[16], int qty){
     return 0;
 }
 
-// return pid
-int popCart(CartList* cartlist, char cid[16], char* pid){
-    
-    if (cartlist == NULL) return 0;
+int removeCartItem(CartList* cartlist, char cid[16], char pid[16], int qty){
+
+    if (cartlist == NULL) return 1;
 
     Cart* cart = findCart(cartlist, cid);
-    if (cart == NULL) return 0;
+    if(cart == NULL) return 1;
+    if(cart->front == NULL) return 0;
+
+    CartItem* prev = NULL;
+    CartItem* current = cart->front;
+
+    // Find insertion position
+    while (current != NULL) {
+
+        // Product already exists
+        if (strcmp(current->pid, pid) == 0) {
+            current->qty -= qty;
+            
+            // check if qty < 0
+            if(current->qty <= 0){
+
+                if (prev == NULL)
+                    cart->front = current->next;
+                else
+                    prev->next = current->next;
+
+                free(current);
+                current = NULL;
+            }
+            return 0;
+        }
+        if (strcmp(current->pid, pid) > 0) break;
+
+        prev = current;
+        current = current->next;
+    }
+
+    // PID does not exist in Cart
+    return 0;
+}
+
+int popCart(CartList* cartlist, char cid[16], char* pid){
+    
+    if (cartlist == NULL) return 1;
+    
+    Cart* cart = findCart(cartlist, cid);
+    if (cart == NULL) return 1;
 
     CartItem* cart_front = cart->front;
-    if (cart_front == NULL) return 0;
+    if (cart_front == NULL) return 1;
 
     strcpy(pid , cart_front->pid);
     cart_front->qty -= 1;

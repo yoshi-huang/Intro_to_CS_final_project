@@ -48,12 +48,11 @@ void import(Storage* storage, char* file_path){
 
     int count = 0;
     char tmp, buffer[128];
-    while(fscanf(fp, "%[^\n]%c", buffer, &tmp) == 2){
+    while(fgets(buffer, sizeof(buffer), fp) != NULL){
 
         char pid[16];
         char name[32]; 
         int qty, cost;
-        parseStockLine(buffer, pid, name, &qty, &cost);
 
         if (parseStockLine(buffer, pid, name, &qty, &cost) != 0) {
             printf("ERR INVALID\n");
@@ -135,8 +134,25 @@ void query(Storage* storage, char* pid){
 
 };
 
-#if DEBUG_FLAG == 1
 
+void auto_price(Storage* storage, int pct){
+    
+    Product* product = storage->head;
+    printf("OK AUTO %d%%\n", 100+pct);
+   
+    while(product != NULL){
+        
+        if (product->front != NULL){
+            product->price = ((100+pct)*product->front->cost)/100;
+            printf("  PRICE %s %d\n", product->pid, product->price);
+        }else
+            printf("  PRICE %s OUT OF STOCK\n", product->pid);
+
+        product = product->next;
+    }
+}
+
+#if DEBUG_FLAG == 1
 void kill(Storage* storage, char* pid, int count){
     
     Product* product = findProduct(storage, pid);
@@ -162,7 +178,8 @@ void kill(Storage* storage, char* pid, int count){
             printf("     batch left = %d\n", product->front->qty);
         else
             printf("     batch left = 0\n");
+
+        free(item);
     }
 };
-
 #endif

@@ -1,6 +1,7 @@
 #ifndef PROMOTION_H
 #define PROMOTION_H
 
+/* Promotion rule for a pair of products. */
 typedef struct Promotion{
 
     char pid_A[16];
