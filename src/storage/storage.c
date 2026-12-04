@@ -1,7 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../config.h"
 #include "storage.h"
 
 int NEXT_BATCH_ID = 1;
@@ -110,7 +109,7 @@ int addBatch(Storage* storage, char pid[16], int qty, int cost){
     return 0;
 };
 
-Item* deductStock(Storage* storage, char pid[16]){
+Item* popStock(Storage* storage, char pid[16]){
 
     if (storage == NULL) return NULL;
 

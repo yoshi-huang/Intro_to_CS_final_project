@@ -20,7 +20,7 @@ void price(Storage* storage, char* pid, int price);
 void query(Storage* storage, char* pid);
 
 #if DEBUG_FLAG == 1
-/* Deduct count units from pid and print debug output. */
+/* Pop count units from pid and print debug output. */
 void kill(Storage* storage, char* pid, int count);
 #endif
 

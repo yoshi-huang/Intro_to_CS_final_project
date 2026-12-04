@@ -148,7 +148,7 @@ void kill(Storage* storage, char* pid, int count){
     printf("[DEBUG] [Kill] %s %d\n", pid, count);
     for(int i=0; i<count; i++){
 
-        Item* item = deductStock(storage, pid);
+        Item* item = popStock(storage, pid);
         if (item == NULL){
             printf("--- --- --- --- Out of stock --- --- --- ---\n");
             query(storage, pid);
