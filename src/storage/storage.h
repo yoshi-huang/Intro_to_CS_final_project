@@ -70,9 +70,9 @@ Product* findProduct(Storage* storage, char pid[16]);
 int addBatch(Storage* storage, char pid[16], int qty, int cost);
 
 /*
- * Deduct ONE unit from pid's oldest batch. 
+ * Pop ONE unit from pid's oldest batch. 
  * Return the resulting Item, or NULL on failure.
  */
-Item* deductStock(Storage* storage, char pid[16]);
+Item* popStock(Storage* storage, char pid[16]);
 
 #endif
