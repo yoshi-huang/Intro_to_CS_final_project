@@ -13,6 +13,8 @@
 #include "src/carts/carts.h"
 #include "src/carts/operations.h"
 
+
+
 int main(){
 
     Storage* storage = createStorage();
@@ -48,9 +50,9 @@ int main(){
         if (strcmp(command, "PROMO") == 0){
             char pid_A[16];
             char pid_B[16];
-            int cnt, pro;
-            scanf("%15s %d %15s %d", pid_A, &cnt, pid_B, &pro);
-            promo(&promotion, pid_A, pid_B, cnt, pro);
+            int cnt, pct;
+            scanf("%15s %d %15s %d", pid_A, &cnt, pid_B, &pct);
+            promo(&promotion, pid_A, pid_B, cnt, pct);
         }
         if (strcmp(command, "CART") == 0){
             char cid[16];
@@ -67,14 +69,16 @@ int main(){
 
     // =========================== [ADDITIONAL] ==========================
 
-        #if ADDITION_FLAG == 1
+        
         if (strcmp(command, "HELP") == 0){
             printf("  IMPORT <file_path>\n");
             printf("  PRICE  <pid> <price>\n");
+            printf("  AUTO   <pct>\n");
             printf("  QUERY  <pid>\n");
-            printf("  PROMO  <pid_A> <count> <pid_B> <discount>\n");
+            printf("  PROMO  <pid_A> <count> <pid_B> <pct>\n");
             printf("  CART   <cid>\n");
             printf("  ADD    <cid> <pid> <qty>\n");
+            printf("  REMOVE <cid> <pid> <qty>\n");
             printf("  QUIT\n");
             printf("  HELP\n");
             printf("--------------- [DEBUGER] ---------------\n");
@@ -83,7 +87,18 @@ int main(){
             printf("  [CheckCart] <cid>\n");
             printf("\n");
         }
-        #endif
+        if(strcmp(command, "AUTO") == 0){
+            int pct;
+            scanf("%d", &pct);
+            auto_price(storage, pct);
+        }
+        if(strcmp(command, "REMOVE") == 0){
+            char cid[16];
+            char pid[16];
+            int qty;
+            scanf("%15s %15s %d", cid, pid, &qty);
+            remove_cartitem(storage, cartlist, cid, pid, qty);
+        }
 
     // ============================ [DEBUGER] ============================
         #if DEBUG_FLAG == 1

@@ -34,6 +34,28 @@ void add(Storage* storage, CartList* cartlist, char cid[16], char pid[16], int q
     }
 }
 
+void remove_cartitem(Storage* storage, CartList* cartlist, char cid[16], char pid[16], int qty){
+    
+    Cart* cart = findCart(cartlist, cid);
+
+    if (cart == NULL){
+        printf("ERR NO_CART\n");
+        return;
+    }
+    if (findProduct(storage, pid) == NULL){
+        printf("ERR NO_PRODUCT\n");
+        return;
+    }
+
+    int EXIT_CODE = removeCartItem(cartlist, cid, pid, qty);
+    if (EXIT_CODE == 0){
+        CartItem* item = findCartItem(cart, pid);
+        int total = 0;
+        if (item != NULL) total = item->qty;
+        printf("OK REMOVE %s %s %d\n", cid, pid, total);
+    }
+}
+
 #if DEBUG_FLAG == 1
 void checkCart(CartList* cartlist, char cid[16]){
 

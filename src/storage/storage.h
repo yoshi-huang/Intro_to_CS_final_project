@@ -1,8 +1,10 @@
 #ifndef STORAGE_H
 #define STORAGE_H
 
+/* Global ID assigned to newly created stock batches. */
 extern int NEXT_BATCH_ID;
 
+/* A linked list that manages all stored products. */
 typedef struct Storage {
 
     int count;
@@ -11,6 +13,7 @@ typedef struct Storage {
 
 } Storage ;
 
+/* A product and its FIFO batch list. */
 typedef struct Product {
 
     char pid[16];
@@ -21,7 +24,7 @@ typedef struct Product {
 
 } Product ;
 
-// queue
+/* One FIFO stock batch. */
 typedef struct Batch {
     
     int bid;
@@ -31,6 +34,7 @@ typedef struct Batch {
 
 } Batch ;
 
+/* One popped unit of stock returned to callers. */
 typedef struct Item {
     char pid[16];
     char name[32];
