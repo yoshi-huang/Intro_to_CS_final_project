@@ -14,9 +14,7 @@ void add(Storage* storage, CartList* cartlist, char cid[16], char pid[16], int q
 /* Remove qty units of pid from cid and report the remaining quantity. */
 void remove_cartitem(Storage* storage, CartList* cartlist, char cid[16], char pid[16], int qty);
 
-#if DEBUG_FLAG == 1
-/* Print all cart items for cid as debug output. */
-void checkCart(CartList* cartlist, char cid[16]);
-#endif
+/* Print all cart items for cid as output. */
+void review(CartList* cartlist, char cid[16]);
 
 #endif

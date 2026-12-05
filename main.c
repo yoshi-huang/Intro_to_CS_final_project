@@ -13,8 +13,6 @@
 #include "src/carts/carts.h"
 #include "src/carts/operations.h"
 
-
-
 int main(){
 
     Storage* storage = createStorage();
@@ -68,7 +66,6 @@ int main(){
         }
 
     // =========================== [ADDITIONAL] ==========================
-
         
         if (strcmp(command, "HELP") == 0){
             printf("  IMPORT <file_path>\n");
@@ -79,12 +76,12 @@ int main(){
             printf("  CART   <cid>\n");
             printf("  ADD    <cid> <pid> <qty>\n");
             printf("  REMOVE <cid> <pid> <qty>\n");
+            printf("  REVIEW <cid>\n");
             printf("  QUIT\n");
             printf("  HELP\n");
             printf("--------------- [DEBUGER] ---------------\n");
             printf("  [Kill]      <pid>   <count>\n");
             printf("  [IsPromo]   <pid_A> <count>\n");
-            printf("  [CheckCart] <cid>\n");
             printf("\n");
         }
         if(strcmp(command, "AUTO") == 0){
@@ -98,6 +95,11 @@ int main(){
             int qty;
             scanf("%15s %15s %d", cid, pid, &qty);
             remove_cartitem(storage, cartlist, cid, pid, qty);
+        }
+        if (strcmp(command, "REVIEW") == 0){
+            char cid[16];
+            scanf("%15s", cid);
+            review(cartlist, cid);
         }
 
     // ============================ [DEBUGER] ============================
@@ -113,11 +115,6 @@ int main(){
             char pid[16];
             scanf("%15s%d", pid, &num);
             isPromo(storage, &promotion, pid, num);
-        }
-        if (strcmp(command, "[CheckCart]") == 0){
-            char cid[16];
-            scanf("%15s", cid);
-            checkCart(cartlist, cid);
         }
         #endif
     }

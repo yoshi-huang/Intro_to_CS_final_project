@@ -47,7 +47,7 @@ void import(Storage* storage, char* file_path){
     } 
 
     int count = 0;
-    char tmp, buffer[128];
+    char buffer[128];
     while(fgets(buffer, sizeof(buffer), fp) != NULL){
 
         char pid[16];
