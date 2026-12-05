@@ -3,7 +3,6 @@
 
 #include "carts.h"
 #include "../storage/storage.h"
-#include "../config.h"
 
 /* Create a cart and report the result. */
 void carts(CartList* cartlist,char cid[16]);

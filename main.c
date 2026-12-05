@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
 
 #include "src/config.h"
 
@@ -13,11 +12,15 @@
 #include "src/carts/carts.h"
 #include "src/carts/operations.h"
 
+#include "src/finance/finance.h"
+#include "src/finance/operations.h"
+
 int main(){
 
-    Storage* storage = createStorage();
-    CartList* cartlist = createCartList();
+    Storage*  storage   = createStorage();
+    CartList* cartlist  = createCartList();
     Promotion promotion = {0};
+    Finance   finance   = {0};
 
     char command[128];
     while(scanf("%s", command) == 1){
@@ -63,6 +66,9 @@ int main(){
             int qty;
             scanf("%15s %15s %d", cid, pid, &qty);
             add(storage, cartlist, cid, pid, qty);
+        }
+        if (strcmp(command, "REPORT") == 0){
+            report(storage, &finance);
         }
 
     // =========================== [ADDITIONAL] ==========================

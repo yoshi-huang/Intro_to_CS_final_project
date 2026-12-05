@@ -65,7 +65,7 @@ int createCart(CartList* cartlist, char cid[16]);
 CartItem* findCartItem(Cart* cart, char pid[16]);
 
 /*
- * Add qty units of pid to a cart.
+ * Add qty units of pid (ASCII ascending order) to a cart.
  * This function does not check storage; assume pid exists.
  * Return 0 on success, or 1 on failure.
  */
@@ -73,15 +73,16 @@ int addCartItem(CartList* cartlist, char cid[16], char pid[16], int qty);
 
 /*
  * Remove qty units of pid from a cart.
- * Remove the cart item when its remaining quantity is zero or negative.
- * Return 0 on success, or 1 if cartlist or cid is invalid.
+ * Remove the CartItem if its remaining quantity is zero or less.
+ * Return 0 on success, or 1 if the cart, item, or arguments are invalid.
  */
 int removeCartItem(CartList* cartlist, char cid[16], char pid[16], int qty);
 
 /*
- * Remove one unit from the front cart item and store its pid.
- * Return 0 on success, or 1 if the cart or item is unavailable.
+ * Remove qty units of pid from a cart.
+ * Remove the CartItem if its remaining quantity is zero or less.
+ * Return 0 on success, or 1 if the cart, item, or arguments are invalid.
  */
-int popCart(CartList* cartlist, char cid[16], char* pid);
+int popCart(CartList* cartlist, char cid[16], char pid[16]);
 
 #endif
