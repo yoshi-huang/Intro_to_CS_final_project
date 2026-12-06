@@ -40,7 +40,7 @@ int parseStockLine(const char* line, char* pid, char* name, int* qty, int* cost)
     return 0;
 };
 
-void import(Storage* storage, char* file_path){
+void import(Storage* storage, char file_path[128]){
     
     FILE* fp = fopen(file_path, "r");
     if(fp == NULL){
@@ -72,8 +72,8 @@ void import(Storage* storage, char* file_path){
             }
         }
 
-        int EXIT_CODE = addBatch(storage, pid, qty, cost);
-        if (EXIT_CODE == 1){
+        Batch* batch = addBatch(storage, pid, qty, cost);
+        if (batch == NULL){
             printf("ERR NO_PRODUCT\n");
             fclose(fp);
             return;
