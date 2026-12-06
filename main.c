@@ -1,8 +1,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "src/config.h"
-
 #include "src/promotion/promotion.h"
 #include "src/promotion/operations.h"
 
@@ -14,6 +12,11 @@
 
 #include "src/finance/finance.h"
 #include "src/finance/operations.h"
+
+void checkout(Storage* storage, CartList* cartlist, 
+              Promotion* promotion, Finance* finance, char cid[16]);
+
+#define ADDITIONAL_FLAG 1
 
 int main(){
 
@@ -33,8 +36,8 @@ int main(){
         }
 
         if (strcmp(command, "IMPORT") == 0){
-            char path[48];
-            scanf("%40s", path);
+            char path[128];
+            scanf("%127s", path);
             import(storage, path);
         }
         if (strcmp(command, "PRICE") == 0){
@@ -70,24 +73,29 @@ int main(){
         if (strcmp(command, "REPORT") == 0){
             report(storage, &finance);
         }
+        if (strcmp(command, "CHECKOUT") == 0){
+            char cid[16];
+            scanf("%15s", cid);
+            checkout(storage, cartlist, &promotion, &finance, cid);
+        }
 
     // =========================== [ADDITIONAL] ==========================
-        
+        #if ADDITIONAL_FLAG == 1
+
         if (strcmp(command, "HELP") == 0){
-            printf("  IMPORT <file_path>\n");
-            printf("  PRICE  <pid> <price>\n");
-            printf("  AUTO   <pct>\n");
-            printf("  QUERY  <pid>\n");
-            printf("  PROMO  <pid_A> <count> <pid_B> <pct>\n");
-            printf("  CART   <cid>\n");
-            printf("  ADD    <cid> <pid> <qty>\n");
-            printf("  REMOVE <cid> <pid> <qty>\n");
-            printf("  REVIEW <cid>\n");
+            printf("  IMPORT   <file_path>\n");
+            printf("  PRICE    <pid> <price>\n");
+            printf("  AUTO     <pct>\n");
+            printf("  QUERY    <pid>\n");
+            printf("  PULL     <pid> <count>\n");
+            printf("  PROMO    <pid_A> <count> <pid_B> <pct>\n");
+            printf("  CART     <cid>\n");
+            printf("  ADD      <cid> <pid> <qty>\n");
+            printf("  REMOVE   <cid> <pid> <qty>\n");
+            printf("  REVIEW   <cid>\n");
+            printf("  CHECKOUT <cid>\n");
             printf("  QUIT\n");
             printf("  HELP\n");
-            printf("--------------- [DEBUGER] ---------------\n");
-            printf("  [Kill]      <pid>   <count>\n");
-            printf("  [IsPromo]   <pid_A> <count>\n");
             printf("\n");
         }
         if(strcmp(command, "AUTO") == 0){
@@ -107,21 +115,13 @@ int main(){
             scanf("%15s", cid);
             review(cartlist, cid);
         }
+        if (strcmp(command, "PULL") == 0){
+            int num;
+            char pid[16];
+            scanf("%15s%d", pid, &num);
+            pull(storage, pid, num);
+        }
 
-    // ============================ [DEBUGER] ============================
-        #if DEBUG_FLAG == 1
-        if (strcmp(command, "[Kill]") == 0){
-            int num;
-            char pid[16];
-            scanf("%15s%d", pid, &num);
-            kill(storage, pid, num);
-        }
-        if (strcmp(command, "[IsPromo]") == 0){
-            int num;
-            char pid[16];
-            scanf("%15s%d", pid, &num);
-            isPromo(storage, &promotion, pid, num);
-        }
         #endif
     }
 
