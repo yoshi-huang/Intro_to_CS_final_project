@@ -2,7 +2,6 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include "../config.h"
 #include "storage.h"
 #include "operations.h"
 
@@ -21,6 +20,9 @@ int parseStockLine(const char* line, char* pid, char* name, int* qty, int* cost)
     const char *qty_start = p2 + 3;
     size_t qty_len = p3 - qty_start;
     const char *cost_start = p3 + 3;
+
+    if (pid_len >= 16 || name_len >= 32)
+        return 1;
 
     memcpy(pid, line, pid_len);
     pid[pid_len] = '\0';
@@ -47,7 +49,7 @@ void import(Storage* storage, char* file_path){
     } 
 
     int count = 0;
-    char tmp, buffer[128];
+    char buffer[128];
     while(fgets(buffer, sizeof(buffer), fp) != NULL){
 
         char pid[16];
@@ -59,11 +61,7 @@ void import(Storage* storage, char* file_path){
             fclose(fp);
             return;
         }
-        
-        #if DEBUG_FLAG == 1
-        printf("[DEBUG] parseStockLine: %8s %20s %3d %3d\n", pid, name, qty, cost);
-        #endif
-
+    
         Product* product = findProduct(storage, pid);
         if(product == NULL){
             int EXIT_CODE = createProduct(storage, pid, name);
@@ -134,7 +132,6 @@ void query(Storage* storage, char* pid){
 
 };
 
-
 void auto_price(Storage* storage, int pct){
     
     Product* product = storage->head;
@@ -146,14 +143,13 @@ void auto_price(Storage* storage, int pct){
             product->price = ((100+pct)*product->front->cost)/100;
             printf("  PRICE %s %d\n", product->pid, product->price);
         }else
-            printf("  PRICE %s OUT OF STOCK\n", product->pid);
+            printf("  ERR INSUFFICIENT %s\n", product->pid);
 
         product = product->next;
     }
 }
 
-#if DEBUG_FLAG == 1
-void kill(Storage* storage, char* pid, int count){
+void pull(Storage* storage, char* pid, int count){
     
     Product* product = findProduct(storage, pid);
     if(product == NULL){
@@ -161,14 +157,13 @@ void kill(Storage* storage, char* pid, int count){
         return;
     }
 
-    printf("[DEBUG] [Kill] %s %d\n", pid, count);
+    printf("PULL %s %d\n", pid, count);
     for(int i=0; i<count; i++){
 
         Item* item = popStock(storage, pid);
         if (item == NULL){
-            printf("--- --- --- --- Out of stock --- --- --- ---\n");
+            printf("ERR INSUFFICIENT %s\n", pid);
             query(storage, pid);
-            printf("--- --- --- --- --- ---- --- --- --- --- ---\n");
             return;
         }
 
@@ -182,4 +177,3 @@ void kill(Storage* storage, char* pid, int count){
         free(item);
     }
 };
-#endif

@@ -19,6 +19,7 @@ typedef struct Product {
     char pid[16];
     char name[32];
     int price;
+    int stock;
     struct Batch* front;
     struct Product* next;
 
@@ -56,7 +57,7 @@ Storage* createStorage();
 int destroyStorage(Storage* storage);
 
 /*
- * Add a product to storage. 
+ * Add a product (ASCII ascending order) to storage. 
  * Return 0 on success, or 1 on failure.
  */
 int createProduct(Storage* storage, char pid[16], char name[32]);

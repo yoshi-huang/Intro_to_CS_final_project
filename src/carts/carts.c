@@ -143,7 +143,6 @@ int addCartItem(CartList* cartlist, char cid[16], char pid[16], int qty){
     // Find insertion position
     while (current != NULL) {
 
-        // Product already exists
         if (strcmp(current->pid, pid) == 0) {
             current->qty += qty;
             return 0;
@@ -184,7 +183,6 @@ int removeCartItem(CartList* cartlist, char cid[16], char pid[16], int qty){
     // Find insertion position
     while (current != NULL) {
 
-        // Product already exists
         if (strcmp(current->pid, pid) == 0) {
             current->qty -= qty;
             
@@ -211,7 +209,7 @@ int removeCartItem(CartList* cartlist, char cid[16], char pid[16], int qty){
     return 0;
 }
 
-int popCart(CartList* cartlist, char cid[16], char* pid){
+int popCart(CartList* cartlist, char cid[16], char pid[16]){
     
     if (cartlist == NULL) return 1;
     

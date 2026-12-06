@@ -45,27 +45,48 @@ int destroyStorage(Storage* storage) {
 int createProduct(Storage* storage, char pid[16], char name[32]){
 
     if (storage == NULL) return 1;
-    
+
+    Product* prev = NULL;
+    Product* current = storage->head;
+
+    // Find insertion position
+    while (current != NULL) {
+
+        if (strcmp(current->pid, pid) == 0) {
+            return 1;
+        }
+        if (strcmp(current->pid, pid) > 0) break;
+
+        prev = current;
+        current = current->next;
+    }
+
     Product* new_product = (Product*)malloc(sizeof(Product));
     if (new_product == NULL) return 1;
 
-    strcpy(new_product->pid , pid );
+    strcpy(new_product->pid, pid);
     strcpy(new_product->name, name);
-    new_product->price = -1  ;
+    new_product->price = -1;
+    new_product->stock =  0;
     new_product->front = NULL;
-    new_product->next  = NULL;
+    new_product->next = current;
 
-    if(storage->head == NULL){
+    // Insert at head / after previous node
+    if (prev == NULL)
         storage->head = new_product;
+    else
+        prev->next = new_product;
+
+    if (current == NULL)
         storage->tail = new_product;
-    }else{
-        storage->tail->next = new_product;
-        storage->tail       = new_product;
-    }
+
+    if (storage->tail == NULL)
+        storage->tail = new_product;
+
     storage->count += 1;
 
     return 0;
-};
+}
 
 Product* findProduct(Storage* storage, char pid[16]){
 
@@ -105,6 +126,7 @@ int addBatch(Storage* storage, char pid[16], int qty, int cost){
         while (product_rear->next != NULL) product_rear = product_rear->next;
         product_rear->next = batch;
     }
+    product->stock += qty;
 
     return 0;
 };
@@ -135,6 +157,7 @@ Item* popStock(Storage* storage, char pid[16]){
     item->cost  = cost;
 
     product_front->qty -= 1;
+    product->stock     -= 1;
 
     // dequeue this batch
     if (product_front->qty == 0){

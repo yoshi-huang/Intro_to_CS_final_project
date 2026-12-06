@@ -4,7 +4,6 @@
 
 #include "carts.h"
 #include "../storage/storage.h"
-#include "../config.h"
 
 void carts(CartList* cartlist,char cid[16]){
     int EXIT_CODE = createCart(cartlist, cid);
@@ -56,8 +55,7 @@ void remove_cartitem(Storage* storage, CartList* cartlist, char cid[16], char pi
     }
 }
 
-#if DEBUG_FLAG == 1
-void checkCart(CartList* cartlist, char cid[16]){
+void review(CartList* cartlist, char cid[16]){
 
     Cart* cart = findCart(cartlist, cid);
     if (cart == NULL){
@@ -65,12 +63,11 @@ void checkCart(CartList* cartlist, char cid[16]){
         return;
     }
 
-    printf("[DEBUG] [CheckCart] %s\n", cid);
+    printf("REVIEW %s\n", cid);
 
     CartItem* current = cart->front;
     while (current != NULL) {
-        printf("  #%-8s %d\n", current->pid, current->qty);
+        printf("  %s qty=%d\n", current->pid, current->qty);
         current = current->next;
     }
 }
-#endif
