@@ -802,7 +802,7 @@ static void usage(void)
            "Options for the TA team: checker [program] [test ...] [options]\n"
            "  program        your compiled program; default: inventory (inventory.exe on\n"
            "                 Windows) in the current folder or next to the checker\n"
-           "  test           run only these tests, for example P04 P07\n"
+           "  test           run only these tests, for example P04 X01 U01 I01 B01\n"
            "  --tests DIR    folder that holds the tests (default: tests)\n"
            "  --runs DIR     folder for your output and saved files (default: runs next to tests)\n"
            "  --full         on failure, also print the complete expected and actual output\n"
@@ -825,7 +825,7 @@ static void normalize_id(char *id)
 static int looks_like_test_id(const char *arg)
 {
     size_t n = strlen(arg);
-    return (n == 2 || n == 3) && strchr("PpHh", arg[0]) != NULL && arg[1] >= '0' && arg[1] <= '9'
+    return (n == 2 || n == 3) && strchr("PpHhXxUuIiBb", arg[0]) != NULL && arg[1] >= '0' && arg[1] <= '9'
         && (n == 2 || (arg[2] >= '0' && arg[2] <= '9')) && !is_file(arg);
 }
 
@@ -870,7 +870,10 @@ int main(int argc, char **argv)
     const char *tests_arg = NULL, *runs_arg = NULL;
     Options o = {0, 0};
     int wanted_count = 0, case_count = 0, passed = 0, i, n;
-    const char prefixes[] = "PH";
+    /* P01-P10 are the supplied tests. The additional prefixes name the
+     * four independent public test groups: X=command interactions,
+     * U=unit-focused, I=end-to-end, and B=boundary conditions. */
+    const char prefixes[] = "PXUIBH";
 
 #ifdef _WIN32
     /* A crashing program should not open a Windows error dialog and block the checker. */

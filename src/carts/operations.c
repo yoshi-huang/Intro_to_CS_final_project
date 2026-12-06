@@ -4,7 +4,6 @@
 
 #include "carts.h"
 #include "../storage/storage.h"
-#include "../config.h"
 
 void carts(CartList* cartlist,char cid[16]){
     int EXIT_CODE = createCart(cartlist, cid);

@@ -19,6 +19,7 @@ typedef struct Product {
     char pid[16];
     char name[32];
     int price;
+    int stock;
     struct Batch* front;
     struct Product* next;
 

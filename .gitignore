@@ -55,5 +55,7 @@ dkms.conf
 *.dwo
 
 inventory
+checker
 test*
+tests/
 runs/

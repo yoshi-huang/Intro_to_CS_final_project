@@ -14,10 +14,9 @@ void report(Storage* storage, Finance* finance){
 
         Batch* batch = product->front;
 
-        int stock = 0;
+        int stock = product->stock;
         int cost  = 0;
         while(batch != NULL){
-            stock += batch->qty;
             cost  += batch->qty * batch->cost;
             batch = batch->next;
         }

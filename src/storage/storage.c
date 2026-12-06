@@ -67,6 +67,7 @@ int createProduct(Storage* storage, char pid[16], char name[32]){
     strcpy(new_product->pid, pid);
     strcpy(new_product->name, name);
     new_product->price = -1;
+    new_product->stock =  0;
     new_product->front = NULL;
     new_product->next = current;
 
@@ -125,6 +126,7 @@ int addBatch(Storage* storage, char pid[16], int qty, int cost){
         while (product_rear->next != NULL) product_rear = product_rear->next;
         product_rear->next = batch;
     }
+    product->stock += qty;
 
     return 0;
 };
@@ -155,6 +157,7 @@ Item* popStock(Storage* storage, char pid[16]){
     item->cost  = cost;
 
     product_front->qty -= 1;
+    product->stock     -= 1;
 
     // dequeue this batch
     if (product_front->qty == 0){

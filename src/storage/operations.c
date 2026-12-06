@@ -134,7 +134,6 @@ void query(Storage* storage, char* pid){
 
 };
 
-
 void auto_price(Storage* storage, int pct){
     
     Product* product = storage->head;
