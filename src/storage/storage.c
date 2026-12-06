@@ -3,13 +3,12 @@
 
 #include "storage.h"
 
-int NEXT_BATCH_ID = 1;
-
 Storage* createStorage(){
 
     Storage* storage = (Storage*)malloc(sizeof(Storage));
     if (storage == NULL) return NULL;
 
+    storage->next_batch_id = 1;
     storage->count = 0;
     storage->head = NULL;
     storage->tail = NULL;
@@ -101,22 +100,22 @@ Product* findProduct(Storage* storage, char pid[16]){
     return NULL;
 };
 
-int addBatch(Storage* storage, char pid[16], int qty, int cost){
+Batch* addBatch(Storage* storage, char pid[16], int qty, int cost){
 
-    if (storage == NULL) return 1;
+    if (storage == NULL) return NULL;
 
     Product* product = findProduct(storage, pid);
-    if (product == NULL) return 1;
+    if (product == NULL) return NULL;
 
     Batch* batch = (Batch*)malloc(sizeof(Batch));
-    if (batch == NULL) return 1;
+    if (batch == NULL) return NULL;
 
-    batch->bid = NEXT_BATCH_ID;
+    batch->bid = storage->next_batch_id;
     batch->qty  = qty;
     batch->cost = cost;
     batch->next = NULL;
 
-    NEXT_BATCH_ID += 1;
+    storage->next_batch_id += 1;
 
     // enqueue this batch
     Batch* product_rear = product->front;
@@ -128,7 +127,7 @@ int addBatch(Storage* storage, char pid[16], int qty, int cost){
     }
     product->stock += qty;
 
-    return 0;
+    return batch;
 };
 
 Item* popStock(Storage* storage, char pid[16]){

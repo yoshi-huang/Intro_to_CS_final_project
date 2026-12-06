@@ -1,13 +1,11 @@
 #ifndef STORAGE_H
 #define STORAGE_H
 
-/* Global ID assigned to newly created stock batches. */
-extern int NEXT_BATCH_ID;
-
 /* A linked list that manages all stored products. */
 typedef struct Storage {
 
     int count;
+    int next_batch_id;
     struct Product* head;
     struct Product* tail;
 
@@ -70,9 +68,9 @@ Product* findProduct(Storage* storage, char pid[16]);
 
 /*
  * Add a batch with quantity qty and cost cost to pid. 
- * Return 0 on success, or 1 on failure.
+ * Return it on success, or NULL on failure.
  */
-int addBatch(Storage* storage, char pid[16], int qty, int cost);
+Batch* addBatch(Storage* storage, char pid[16], int qty, int cost);
 
 /*
  * Pop ONE unit from pid's oldest batch. 

@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdio.h>
 
 #include "src/promotion/promotion.h"
 #include "src/promotion/operations.h"
@@ -12,6 +13,8 @@
 
 #include "src/finance/finance.h"
 #include "src/finance/operations.h"
+
+#include "src/SL/operations.h"
 
 void checkout(Storage* storage, CartList* cartlist, 
               Promotion* promotion, Finance* finance, char cid[16]);
@@ -77,6 +80,16 @@ int main(){
             char cid[16];
             scanf("%15s", cid);
             checkout(storage, cartlist, &promotion, &finance, cid);
+        }
+        if (strcmp(command, "SAVE") == 0){
+            char path[128];
+            scanf("%127s", path);
+            save(path, storage, &promotion, &finance);
+        }
+        if (strcmp(command, "LOAD") == 0){
+            char path[128];
+            scanf("%127s", path);
+            load(path, &storage, &cartlist, &promotion, &finance);
         }
 
     // =========================== [ADDITIONAL] ==========================

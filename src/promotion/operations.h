@@ -5,7 +5,7 @@
 #include "promotion.h"
 
 /* Set a promotion: buy cnt units of pid_A to get pro% off pid_B. */
-void promo(Promotion* promotion, char* pid_A, char* pid_B, int cnt, int pro);
+void promo(Promotion* promotion, char pid_A[16], char pid_B[16], int cnt, int pro);
 
 /* 
  * Check promotion eligibility. 

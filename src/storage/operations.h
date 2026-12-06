@@ -10,7 +10,7 @@
 int parseStockLine(const char* line, char* pid, char* name, int* qty, int* cost);
 
 /* Import stock batches from file_path and report the result. */
-void import(Storage* storage, char* file_path);
+void import(Storage* storage, char file_path[128]);
 
 /* Set pid's price and report the result. */
 void price(Storage* storage, char* pid, int price);
