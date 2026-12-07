@@ -13,7 +13,7 @@ void save(char file_path[128],
 
     FILE* fp = fopen(file_path, "w");
     if (fp == NULL){
-        printf("ERR FILE_OPEN");
+        printf("ERR FILE_OPEN\n");
         return;
     }
 
@@ -66,7 +66,7 @@ void load(char file_path[128],
 
     FILE* fp = fopen(file_path, "r");
     if (fp == NULL){
-        printf("ERR FILE_OPEN");
+        printf("ERR FILE_OPEN\n");
         return;
     }
 

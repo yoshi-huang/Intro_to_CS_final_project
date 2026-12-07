@@ -1,288 +1,574 @@
-# 階段性報告：商店庫存與結帳系統
+# Store Inventory and Multi-Batch Checkout System
 
-> 日期：2026-12-03 20:35
+<div align="center">
 
-## 一、規格整理
+**English** | [繁體中文](README.zh-TW.md)
 
-原始規格（`assignment.pdf`）按照指令逐條說明系統功能。這種寫法雖然能清楚列出每個指令的要求，但讀者需要自己整理不同指令之間的關係，才能理解整個系統在做什麼。
+</div>
 
-因此，我另外整理了一份白話版的規格，希望讓規格更容易理解，也方便後續實作。
+A command-line store management system implemented in C. It manages products, inventory batches, shopping carts, promotions, checkout, and cumulative financial data. The program is divided into modules by responsibility, so product inventory, shopping carts, and financial data are managed by their respective modules.
 
-整理時主要做了以下幾件事：
+## 0. Basic Information
 
-### 1. 先說明系統要管理哪些資料
+| Item | Details |
+| --- | --- |
+| Name | YUSHI HUANG |
+| Student ID | 115550009 |
+| GitHub Repository URL | https://github.com/yoshi-huang/Intro_to_CS_final_project.git |
+| Development Environment | Development is performed remotely using WSL or Linux SSH; see the tables below for details. |
+| AI Usage | Yes. (word processing) |
 
-原始規格直接從指令開始說明，讀者可能還不知道指令操作的資料是什麼。
+The following are records of the two development environments:
 
-因此，重寫版先介紹系統需要管理的資料，包括：
+| Category | Item | Name / Version |
+|:---|:---|---:|
+| Hardware | Model | ASUS TUF Gaming A14 FA401WU_FA401WU |
+| | Processor | AMD Ryzen AI 9 HX 370 w/ Radeon 890M |
+| | Memory | 16.0 GB RAM |
+| | Storage | 1TB SSD |
+| Software | Operating System | Windows 11 (WSL): Debian GNU/Linux 13 (trixie) |
+| | IDE | Visual Studio Code 1.149.0 |
+| | Development Language / Compiler | gcc (Debian 14.2.0-19) 14.2.0 |
 
-- Product：商品基本資料。
-- Batch：商品的進貨批次與庫存。
-- Cart：顧客的購物車。
-- Promotion：促銷規則。
-- 累積交易金額：記錄交易產生的營收、成本及利潤等數值。
+| Category | Item | Name / Version |
+|:---|:---|---:|
+| Hardware | Model | HP Laptop 14-ep0xxx |
+| | Processor | 13th Gen Intel(R) Core(TM) i7-1360P |
+| | Memory | 14.0 GB RAM |
+| | Storage | 1TB SSD |
+| Software | Operating System | Ubuntu 26.04.1 LTS |
+| | IDE | Visual Studio Code 1.149.0 |
+| | Development Language / Compiler | gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0 |
 
-先理解這些資料，再看各個指令如何使用它們，會比較容易掌握系統的運作方式。
+## 1. Build and Run
 
-### 2. 把 CHECKOUT 拆成五個步驟
+From the project root directory in a Linux / WSL environment, run:
 
-CHECKOUT 是整份作業中規則較多的指令，包含商品檢查、金額計算、庫存扣除、贈品處理及財務統計。
+```sh
+make
+./inventory
+```
 
-如果直接閱讀原始規格，容易把這些不同階段的工作混在一起。
+On Windows, use `mingw32-make` to build the project, then run the generated `inventory.exe`. The program reads commands line by line from standard input. Enter `QUIT` to exit.
 
-因此，重寫版將 CHECKOUT 分成五個步驟：
+## 2. Project Overview and Metadata
 
-1. **檢查商品與庫存**：確認商品存在、價格已設定，而且庫存足夠。
-2. **計算應付金額**：根據商品售價與促銷規則，計算折扣及應付金額。
-3. **扣除購買商品的庫存**：依照 FIFO 規則扣除庫存。
-4. **決定並扣除贈品**：根據促銷規則選擇贈品，並扣除對應庫存。
-5. **更新累積金額**：記錄營收、商品成本及贈品成本，更新財務統計。
+```text
+.
+├── assets/
+│   ├── commands/       # Illustrations of command operations
+│   ├── modules/        # Module design sketches
+│   ├── GanttChart.jpg
+│   └── GitGraph.png
+├── README.md
+├── README.zh-TW.md
+├── report.pdf
+├── Makefile            # Build configuration
+├── main.c              # Command-line program entry point
+├── checker.c           # Test-checking program
+├── src/
+│   ├── checkout.c
+│   ├── SL/              # Save / Load
+│   ├── carts/           # Shopping carts and related operations
+│   ├── finance/         # Financial statistics and reports
+│   ├── promotion/       # Promotion rules
+│   └── storage/         # Products and inventory batches
+└── tests/               # P, U, X, B, and I test data
+```
 
-每個步驟都分別說明需要哪些資料、要執行什麼操作，以及可能發生的錯誤。
+### Code Statistics
 
-### 3. 將I/O格式集中整理
+The `wc` command was used to count `.c` and `.h` files, excluding `checker.c`.
 
-原始規格中的格式說明分散在不同指令裡，例如：
+#### Overall Statistics
 
-- 各指令的輸出格式。
-- IMPORT 使用的進貨檔案格式。
-- SAVE 使用的資料檔案格式。
+| Value | Metric |
+| ---: | --- |
+| **1,410** | Lines of code |
+| **3,836** | Words |
+| **34,621** | Characters |
 
-重寫版將這些格式集中整理，並搭配範例說明每個欄位的用途，方便實作時查閱。
+- `.c` files: 9; `.h` files: 9; 18 files in total.
 
-### 4. 加入完整操作範例
+#### File Statistics by Module
 
-規格最後加入一個從空商店開始，到完成第一筆交易的完整範例。
+| Module | File | Lines |
+| --- | --- | ---: |
+| Main | `main.c` | 143 |
+| Storage | `operations.h` | 26 |
+| | `storage.h` | 80 |
+| | `operations.c` | 178 |
+| | `storage.c` | 167 |
+| Promotion | `operations.h` | 15 |
+| | `operations.c` | 14 |
+| | `promotion.h` | 13 |
+| Carts | `operations.h` | 18 |
+| | `carts.c` | 230 |
+| | `operations.c` | 72 |
+| | `carts.h` | 87 |
+| Finance | `operations.h` | 9 |
+| | `operations.c` | 34 |
+| | `finance.h` | 12 |
+| Finance / Checkout | `checkout.c` | 154 |
+| SL | `operations.h` | 15 |
+| | `operations.c` | 143 |
 
-範例列出每一行指令及其對應輸出，並逐步說明 TOTAL、COST、贈品成本及 PROFIT 的計算方式。
+#### Distribution of Lines of Code
 
-這個範例除了幫助理解規格，也可以作為開發過程中的測試依據。
+```mermaid
+xychart-beta
+    title "Lines of Code by Module"
+    x-axis ["Main", "SL", "Carts", "Storage", "Promotion", "Checkout", "Finance"]
+    y-axis "Lines of Code" 0 --> 500
+    bar [143, 158, 407, 451, 42, 154, 55]
+```
 
----
+- Storage has the largest amount of code, with 425 lines.
+- Carts has the second-largest amount, with 407 lines.
+- Storage and Carts contain 832 lines combined, accounting for approximately 59% of the entire project.
+- Promotion is the smallest module, with 42 lines.
 
-## 二、模組化設計
+## 3. Key Logic and Modules
 
-### 2.1 為什麼要拆分模組？
-
-我希望將系統分成幾個各自負責不同工作的模組，而不是把所有資料和功能都放在同一個結構或檔案裡。
-
-在決定模組如何切分時，我主要考慮兩件事：
-
-1. **這份資料應該由誰管理？**
-2. **執行某項功能時，需要呼叫哪些模組？**
-
-例如，商品與庫存屬於 Storage 的管理範圍，購物車與結帳紀錄則屬於 Cart 的管理範圍。
-
-即使結帳時需要查詢商品庫存，也不代表 Cart 應該直接存取 Storage 的 linked list。Cart 應該透過 Storage 提供的函式取得資料或執行操作。
-
-我希望每個模組都能獨立管理自己的資料，其他模組則透過公開的函式介面使用它的功能。
-
-這樣修改某個模組時，就不需要連帶修改其他模組的內部程式。
-
-### 2.2 五個模組的工作分配
-
-目前將系統分成五個模組：
-
-| 模組 | 管理的資料 | 主要工作 |
-|---|---|---|
-| `storage` | Product、Batch | 管理商品資料、售價、庫存及進貨批次 |
-| `promotion` | Promotion | 管理促銷規則及折扣條件 |
-| `cart` | Cart、CartItem、Receipt | 管理購物車、結帳流程及交易紀錄 |
-| `finance` | 財務統計 | 管理 Revenue、COGS、Gift Cost、Profit |
-| `SL` | 不長期持有業務資料 | 負責 SAVE 和 LOAD，保存及還原各模組的資料 |
-
-各模組有自己的資料結構和功能，不應該直接修改其他模組管理的資料。
-
-![feature / storage](assets/feature_storage.png)
-![feature / promotion](assets/feature_promotion.png)
-
-- `storage` 不需要知道購物車如何運作。
-- `promotion` 不需要直接扣除商品庫存。
-- `cart` 不應該自行修改 Storage 的 Product 或 Batch。
-- `finance` 不需要知道商品庫存使用哪種 linked list。
-- `SL` 不需要知道各模組內部如何管理資料，只需要透過它們提供的介面保存及還原資料。
-
-### 2.3 模組之間如何合作？
-
-模組之間的依賴關係分成兩種：**業務操作**和**資料保存**。
-
-#### A. 業務操作依賴
-
-`cart` 是結帳流程的主要負責者。結帳時，它需要使用其他模組提供的功能：
-
-- 向 `storage` 查詢商品資料、售價及庫存，並在結帳時扣除庫存。
-- 向 `promotion` 查詢促銷規則，確認是否符合條件並計算優惠。
-- 將結帳結果交給 `finance`，更新營收及成本資料。
-
-其他模組不需要知道 Cart 的內部結構，也不需要主動呼叫 Cart。
+The program is divided according to which module manages each type of data. Modules interact through function interfaces. The checkout process is coordinated by the shopping cart module, which works with inventory, promotions, and finance. SL handles state files in a centralized manner.
 
 ```mermaid
 flowchart TD
-    C["cart<br/>購物車與結帳"]
-    S["storage<br/>商品與庫存"]
-    P["promotion<br/>促銷規則"]
-    F["finance<br/>財務統計"]
+    Main["main.c<br/>Command-Line Entry Point"]
 
-    C -->|"查詢商品、庫存、扣除庫存"| S
-    C -->|"查詢規則、計算優惠"| P
-    C -->|"提交結帳結果"| F
+    Main --> command
+
+    subgraph command[" "]
+        Storage["Storage<br/>Products and Inventory"]
+        Promotion["Promotion<br/>Promotion Rules"]
+        Finance["Finance<br/>Reports and Financial Management"]
+        Checkout["Finance/checkout<br/>Checkout Transactions"]
+        Carts["Carts<br/>Shopping Cart Management"]
+        SL["SL<br/>Save and Load"]
+
+        %% Save and load dependencies
+        Storage <-->|Save / Restore| SL
+        Finance <-->|Save / Restore| SL
+        Promotion <-->|Save / Restore| SL
+
+        %% Shopping cart and checkout dependencies
+        Checkout -->|Accumulate Transaction Amount| Finance
+        Checkout -->|Product Lookup, FIFO Inventory Deduction| Storage
+        Checkout -->|Discount Validation and Application| Promotion
+        Checkout -->|Read Shopping Cart Contents| Carts
+    end
 ```
 
-#### B. 資料保存依賴
+### Command Entry Point: `main.c`
 
-`SL` 負責 SAVE 和 LOAD。
-
-SAVE 時，SL 需要取得各模組目前管理的資料，並依照規定格式寫入檔案。
-
-LOAD 時，SL 讀取檔案，再將資料交給對應模組，讓各模組還原自己的狀態。
-
-因此，四個業務模組都需要提供資料匯出及還原的函式。
+`main()` initializes Storage, CartList, Promotion, and Finance. It then reads commands and their arguments and dispatches them to the corresponding modules.
 
 ```mermaid
 flowchart TD
-    SL["SL<br/>Save / Load"]
-
-    S["storage"]
-    P["promotion"]
-    C["cart"]
-    F["finance"]
-
-    SL -->|"匯出 / 還原"| S
-    SL -->|"匯出 / 還原"| P
-    SL -->|"匯出 / 還原"| C
-    SL -->|"匯出 / 還原"| F
+    Start([Start]) --> Init[Initialize module states]
+    Init --> Read[Read command and arguments]
+    Read <-->|Products / Inventory| S[Storage operations]
+    Read <-->|Promotions| P[Promotion operations]
+    Read <-->|Shopping carts / Checkout| C[Carts operations]
+    Read <-->|Reports| F[Finance operations]
+    Read <-->|Save / Load| SL[SL operations]
+    Read -->|QUIT| Free[Free allocated memory]
+    Free --> End([Exit])
 ```
 
-SL 不應該直接操作 Product、Batch、Cart 或 FinancialRecord 的 linked list。
+- `QUIT` frees the dynamically allocated data in Storage and CartList, then terminates the program.
 
-各模組只需要提供自己的資料匯出與還原介面，SL 則負責處理整份 SAVE 檔案。
+### Storage: Products and Inventory
 
-### 2.4 為什麼 Promotion 要獨立成一個模組？
+**Files:** `src/storage/storage.h`, `storage.c`, `operations.h`, and `operations.c`
 
-促銷規則在兩個地方會被使用：
+Storage maintains a Product list sorted by PID. Each Product stores its name, selling price, total inventory quantity, and a linked list of Batches.
 
-- 結帳時，Cart 需要查詢促銷條件並計算優惠。
-- SAVE / LOAD 時，SL 需要保存及還原促銷資料。
+![Storage module design sketch](assets/modules/feature_storage.png)
 
-如果把 Promotion 放進 Storage，Cart 就必須透過 Storage 才能取得促銷規則。這會讓 Storage 同時負責商品庫存與促銷功能，模組的工作範圍變得不清楚。
+- Batches are linked in the order in which inventory is received. `popStock()` (see `checkout`) retrieves one item from the oldest batch. A batch is removed when its quantity reaches zero.
+- `Item` represents the data for an individual item retrieved from inventory. `destroyStorage()` frees all products and their remaining batches.
 
-如果把 Promotion 放進 Cart，SL 就需要透過 Cart 才能保存促銷資料，增加不必要的依賴。
+    ```c
+    typedef struct Item {
+        char pid[16];
+        char name[32];
+        int price;
+        int bid;
+        int cost;
+    } Item;
+    ```
 
-因此，我選擇讓 Promotion 獨立成一個模組。
+- `parseStockLine()` in `IMPORT` splits each line using `###`, `@@@`, and `&&&` as delimiters, allowing product names to contain spaces. A new PID creates a new product. If the PID already exists, the existing product is reused and a new batch is appended.
+- `PRICE` sets the unit selling price; `AUTO` calculates the selling price based on the cost of the oldest current batch; `QUERY` displays product information and its batches; and `PULL` removes a specified quantity of inventory.
 
-這樣 Cart 和 SL 都可以直接呼叫 Promotion 提供的函式，不需要透過其他模組取得促銷資料。
+<!--
+![IMPORT](assets/commands/import.png) ![PRICE](assets/commands/price.png) ![AUTO](assets/commands/auto.png) ![QUERY](assets/commands/query.png)
+-->
 
-### 2.5 為什麼 SL 要獨立成一個模組？
+```mermaid
+flowchart LR
+    Storage["Storage<br/>head / tail / count"] --> ProductA["Product A<br/>pid, name, price, stock"]
+    ProductA --> Batch1["Batch #1<br/>qty, cost"] --> Batch2["Batch #2<br/>qty, cost"] --> More["...newer batches"]
+    Storage --> ProductB["Product B<br/>sorted by PID"]
+    Pop["popStock()"] -->|"Retrieve one item from the oldest batch (FIFO)"| Batch1
+```
 
-SAVE 和 LOAD 需要處理多個模組的資料，而且必須按照規定的格式和順序讀寫檔案。
+### Promotion: Discounts
 
-如果把這些工作分散在各個業務模組中，每個模組就需要自行處理檔案格式，也可能需要知道其他模組的資料保存方式。
+**Files:** `src/promotion/promotion.h`, `operations.h`, and `operations.c`
 
-這會讓原本應該獨立的模組產生額外依賴。
+Promotion stores the qualifying product A, the required quantity threshold, the discounted product B, and the discount percentage.
 
-因此，我將 SAVE 和 LOAD 集中在 SL 模組。
+![Promotion module design sketch](assets/modules/feature_promotion.png)
 
-各業務模組只需要提供：
+- `PROMO` defines a promotion rule. During checkout, if the quantity of product A in the cart meets the threshold, the discount is applied to product B.
+- Keeping promotions in a separate module allows both checkout and SL to access and work with the same promotion state.
 
-- 將目前管理的資料匯出。
-- 使用讀取到的資料還原自己的狀態。
+<!--
+![PROMO](assets/commands/promo.png)
+-->
 
-至於檔案如何開啟、資料如何排列、各區段如何讀寫，則由 SL 負責統一處理。
+### Carts: Shopping Carts
 
-### 2.6 CHECKOUT 的呼叫流程
+**Files:** `src/carts/carts.h`, `carts.c`, `operations.h`, and `operations.c`
 
-CHECKOUT 是模組之間合作最多的功能，因此需要明確規定執行順序。
+CartList maintains a list of shopping carts. Each Cart is identified by a CID and contains a CartItem list sorted by PID, with each item recording a quantity.
 
-最重要的原則是：
+![Carts module design sketch](assets/modules/feature_carts.png)
 
-**所有檢查都通過之前，不可以開始扣除庫存。**
+- `CART` creates a shopping cart.
+- `ADD` and `REMOVE` increase or decrease product quantities.
+- `REVIEW` displays the contents of a shopping cart.
+- `destroyCartList()` frees the carts and their items.
 
-如果還沒確認整張購物車都能結帳，就先扣除部分商品庫存，後續又發生錯誤，便可能造成資料不一致。
+<!--
+![CART](assets/commands/cart.png) ![ADD](assets/commands/add.png) ![REMOVE](assets/commands/remove.png) ![REVIEW](assets/commands/review.png)
+-->
 
-因此，CHECKOUT 分成檢查、計算及執行三個階段。
+```mermaid
+flowchart LR
+    List["CartList<br/>head / tail / count"] --> CartA["Cart A<br/>cid"]
+    CartA --> ItemA["CartItem A<br/>pid, qty"] --> ItemB["CartItem B<br/>pid, qty"]
+    List --> CartB["Cart B<br/>cid"]
+```
+
+### Finance: Inventory Reports and Cumulative Financial Data
+
+**Files:** `src/finance/finance.h`, `operations.h`, `operations.c`, and `src/checkout.c`
+
+Finance accumulates Revenue, COGS, and Gift Cost.
+
+![Finance module design sketch](assets/modules/feature_finance.png)
+
+- `REPORT` reads the batch costs of inventory remaining in Storage, outputs the inventory value of each product, and calculates:
+
+    ```text
+    Profit = Revenue − COGS − Gift Cost
+    ```
+
+    Checkout passes the transaction results to Finance. Reports do not directly modify inventory.
+
+<!--
+<img src="assets/commands/report.png" width="30%" alt="REPORT">
+-->
+
+#### Finance / Checkout: Transactions
+
+![CHECKOUT](assets/commands/checkout.png)
+
+- Checkout first verifies that the shopping cart exists and is not empty, then checks each item for a valid product, selling price, and available inventory.
+- Only after all checks pass does the program print the receipt, calculate discounts, and deduct inventory using FIFO.
+- For every NT$1,000 spent, the system grants a gift allocation according to the rules. The gift is selected from products that have a selling price and available inventory: the eligible product with the lowest unit gross profit is chosen.
+- Finally, Finance is updated and `removeCart()` removes the checked-out shopping cart.
 
 ```mermaid
 flowchart TD
-    Start(["執行 checkout()"])
-
-    subgraph Validation["第一階段：檢查"]
-        A["Storage：查詢商品、價格及庫存"]
-        B["Promotion：確認促銷條件"]
-        C{"所有檢查是否通過？"}
-    end
-
-    subgraph Calculation["第二階段：計算"]
-        D["計算商品應付金額"]
-        E["計算折扣及贈品"]
-    end
-
-    subgraph Execution["第三階段：執行"]
-        F["Storage：依 FIFO 扣除購買商品庫存"]
-        G["Storage：選取並扣除贈品庫存"]
-        H["Cart：建立 Receipt"]
-        I["Finance：記錄營收及成本"]
-    end
-
-    Fail(["結帳失敗"])
-    Done(["結帳完成"])
-
-    Start --> A --> B --> C
-    C -->|否| Fail
-    C -->|是| D --> E --> F --> G --> H --> I --> Done
+    Begin["CHECKOUT <cid>"] --> Exists{Does the cart exist and contain items?}
+    Exists -->|No| Error[Print an error and return]
+    Exists -->|Yes| Validate[Validate products, prices, and inventory]
+    Validate --> Valid{Are all items valid?}
+    Valid -->|No| Error
+    Valid -->|Yes| Price[Calculate selling prices and promotional discounts]
+    Price --> FIFO[Deduct products from Storage using FIFO]
+    FIFO --> Gift[Calculate gift allocations and deduct gift inventory]
+    Gift --> Finance[Update revenue, COGS, and gift cost]
+    Finance --> Remove[Remove the checked-out cart]
 ```
 
-各階段的工作如下：
+- Each operation's module checks for and prints its own error messages.
+    > Shopping cart commands first validate the Cart, then check the products. `CHECKOUT` validates in this order: cart, products, prices, and inventory.
 
-**第一階段：檢查**
+### SL: SAVE / LOAD State Persistence
 
-- Storage 提供商品價格與庫存資訊。
-- Promotion 確認購物車是否符合促銷條件。
-- 確認所有商品都可以正常結帳。
+**Files:** `src/SL/operations.h` and `operations.c`
 
-**第二階段：計算**
+SL does not have a separate design sketch. The flowchart below illustrates its operation.
 
-- 計算各商品的應付金額。
-- 計算折扣。
-- 決定符合條件的贈品。
+- `SAVE` stores the next batch ID, products and their names, promotion settings, cumulative financial values, and batches. Shopping carts are not included in the state file.
+- `LOAD` rebuilds the products, FIFO batch order, promotion settings, and financial data after successfully opening a file. If the file cannot be opened, the program prints `ERR FILE_OPEN` and returns without clearing the existing state.
 
-**第三階段：執行**
+```mermaid
+flowchart LR
+    Save["SAVE"] --> File["State file<br/>NEXT_BATCH / PRODUCTS / PROMO / TOTALS / BATCHES"]
+    File --> Load["LOAD"]
+    Save --> Storage["Storage: products and batches"]
+    Save --> Promo["Promotion rules"]
+    Save --> Finance["Finance totals"]
+    Storage --> Load
+    Promo --> Load
+    Finance --> Load
+```
 
-- Storage 依照 FIFO 規則扣除購買商品的庫存。
-- Storage 扣除贈品庫存。
-- Cart 建立 Receipt，保存這筆交易的明細。
-- Finance 記錄這筆交易的營收與成本。
+## 4. Development Process
 
-只有在前面的檢查和計算都完成後，才會進入庫存扣除階段。
+During development, the features and modules were refined through phased planning and Git commits. The following figures show the project schedule and version history.
 
-實作時還需要處理執行階段可能發生的錯誤，避免只扣除部分庫存，卻沒有成功建立交易紀錄。
+![Development schedule](assets/GanttChart.jpg)
 
----
+![Git commit history](assets/GitGraph.png)
 
-## 三、AI 使用說明
+## 5. Testing
 
-| 工具 | 使用場景 |
-|---|---|
-| **GPT-6 Luna** | 協助撰寫 `.h` 檔中的函式與結構註釋；共同閱讀、整理及釐清作業規格。`store_system_plain_language_guide.md` 和 `module_new.md` 為整理成果。 |
-| **GPT-6 Sol** | 審閱 `.c` 檔，檢查指標使用、NULL 解參考、懸空指標，以及 `malloc()` / `free()` 的配對和記憶體釋放時機，並提出修正建議。 |
-| **Sonnet 4.5** | 協助撰寫及整理文件，包括本階段報告。 |
-| **Gemini 4 Neon** | 整理各檔案的I/O格式，並依照目前開發進度產生階段性測試資料。官方測試資料預計等所有功能完成後再使用。 |
+The `tests/` directory currently contains five test groups, with a total of 60 test cases:
 
-所有執行程式碼（`checker.c` 除外）均由本人撰寫，包括各檔案的功能分工，以及模組關係圖的設計與繪製（`feature_storage.png`、`feature_promotion.png`）。
+| Test Group | Scope | Number of Tests |
+| --- | --- | ---: |
+| `P01`–`P10` | The 10 tests provided initially | 10 |
+| `U01`–`U10` | Individual commands or features | 10 |
+| `X01`–`X20` | Cross-feature operations involving multiple dependent functions | 20 |
+| `B01`–`B10` | Boundary conditions | 10 |
+| `I01`–`I10` | Integrated scenarios involving multiple operations and state saving/loading | 10 |
 
----
+Each test directory contains the input, expected output, and required data files. Some tests also include the expected state file generated by the program. `checker.c` is a test-checking program and is not part of the build source for `inventory`.
 
-## 四、目前進度與接下來的工作
+The examples below preserve representative scenarios from each test group as documented in the development records. Detailed test cases are presented in this section.
 
-目前已完成原始規格的重新整理，也初步決定系統的五個模組及其分工。
+### Provided Tests P01–P10
 
-接下來預計依照以下順序進行：
+`P01` – `P10` were used as stage tests while features were gradually added during development; they are not a single comprehensive test suite. After each stage was completed, the corresponding tests in the table below were used to verify the features covered by that stage.
 
-1. 確認各模組需要管理的資料結構。
-2. 定義各模組公開的函式介面，確認彼此需要傳遞哪些資料。
-3. 完成 Storage 和 Promotion 的基本功能。
-4. 完成 Cart 的購物車及結帳流程。
-5. 完成 Finance 的財務統計。
-6. 完成 SL 的 SAVE / LOAD。
-7. 整合所有模組，使用測試資料檢查各指令及完整交易流程。
+| Stage | Implementation | Corresponding Tests |
+| --- | --- | --- |
+| 1 | `IMPORT`, `PRICE`, `QUERY`, `REPORT`, `QUIT` | P02 |
+| 2 | `CART`, `ADD`, and `CHECKOUT` (outputs `GIFT none` before the gift feature is implemented) | P03, P04, P10 |
+| 3 | `PROMO` | P05 |
+| 4 | Gifts | P06 |
+| 5 | `SAVE`, `LOAD` | P01, P07, P08 |
+| 6 | All error messages | P09 |
 
-希望透過這樣的分工，讓每個模組都能先獨立完成及測試，再逐步整合成完整系統。
+### Unit Tests U01–U10
+
+Unit tests target individual features.  
+`U01` verifies `IMPORT` and `QUERY` (with more granular coverage than the P tests):
+
+```text
+Input:
+IMPORT stock.txt
+QUERY A
+QUIT
+
+Expected output:
+OK IMPORT 3
+QUERY A Alpha price=none stock=20
+  #1 qty=20 cost=4
+BYE
+```
+
+### Cross-Feature Tests X01–X20
+
+Cross-feature tests verify that dependent commands work together.  
+`X08` tests cooperation between the SL and Storage modules:
+
+```text
+Input:
+IMPORT stock.txt
+PRICE A 10
+SAVE one.txt
+PRICE A 20
+LOAD one.txt
+QUERY A
+QUIT
+
+Expected output:
+OK IMPORT 3
+OK PRICE A 10
+OK SAVE
+OK PRICE A 20
+OK LOAD
+QUERY A Alpha price=10 stock=20
+  #1 qty=20 cost=4
+BYE
+```
+
+### Integration Tests I01–I10
+
+Integration tests cover multiple operations and module interactions.  
+`I10` the program performs checkout and saves the state, then restarts and loads that state before checking the query and report results.
+
+Input for the first run:
+
+```text
+Input:
+IMPORT stock.txt
+PRICE A 200
+PRICE B 100
+CART c
+ADD c A 4
+ADD c B 4
+CHECKOUT c
+REPORT
+SAVE end.txt
+QUIT
+```
+
+Generated `end.txt`:
+
+```text
+NEXT_BATCH 4
+PRODUCTS 3
+A 200
+Alpha
+B 100
+Beta
+C -1
+Gamma
+PROMO 0
+TOTALS 1200 28 3
+BATCHES 3
+A 1 16 4
+B 2 5 3
+C 3 8 2
+```
+
+Input and expected output for the second run:
+
+```text
+Input:
+LOAD end.txt
+QUERY A
+REPORT
+QUIT
+
+Expected output:
+OK LOAD
+QUERY A Alpha price=200 stock=16
+  #1 qty=16 cost=4
+REPORT
+  A stock=16 value=64
+  B stock=5 value=15
+  C stock=8 value=16
+REVENUE 1200
+COGS 28
+GIFTCOST 3
+PROFIT 1169
+BYE
+```
+
+### Boundary Tests B01–B10
+
+Boundary tests check whether edge-case data causes incorrect calculations or unexpected program termination.  
+`B04` verifies the gift threshold when the checkout total is exactly 1,000:
+
+```text
+Input:
+IMPORT stock.txt
+PRICE A 1000
+CART c
+ADD c A 1
+CHECKOUT c
+QUIT
+
+Expected output:
+OK IMPORT 3
+OK PRICE A 1000
+OK CART c
+OK ADD c A 1
+RECEIPT c
+  A x1 @1000 = 1000
+TOTAL 1000
+COST 4
+GIFT A @4
+PROFIT 992
+BYE
+```
+
+#### Test Results
+
+```text
+Program: ./inventory
+Tests:  ./tests
+
+PASS P01
+PASS P02
+PASS P03
+PASS P04
+PASS P05
+PASS P06
+PASS P07
+PASS P08
+PASS P09
+PASS P10
+PASS X01
+PASS X02
+PASS X03
+PASS X04
+PASS X05
+PASS X06
+PASS X07
+PASS X08
+PASS X09
+PASS X10
+PASS X11
+PASS X12
+PASS X13
+PASS X14
+PASS X15
+PASS X16
+PASS X17
+PASS X18
+PASS X19
+PASS X20
+PASS U01
+PASS U02
+PASS U03
+PASS U04
+PASS U05
+PASS U06
+PASS U07
+PASS U08
+PASS U09
+PASS U10
+PASS I01
+PASS I02
+PASS I03
+PASS I04
+PASS I05
+PASS I06
+PASS I07
+PASS I08
+PASS I09
+PASS I10
+PASS B01
+PASS B02
+PASS B03
+PASS B04
+PASS B05
+PASS B06
+PASS B07
+PASS B08
+PASS B09
+PASS B10
+
+Result: 60 of 60 tests passed.
+```
+
+## 6. AI Usage
+
+| Tool | Usage |
+|:---|:---|
+| **GPT-6 Luna** | Assisted in writing function and structure comments in `.h` files; collaboratively reviewed, organized, and clarified the assignment specifications. |
+| **GPT-6 Sol** | Reviewed `.c` files, checking pointer usage, NULL dereferences, dangling pointers, matching `malloc()` / `free()` calls, and the timing of memory deallocation. |
+| **Gemini 4 Neon** | Organized the I/O formats of each file and generated staged test data based on the project's development progress. |
+
+All executable program code (except `checker.c`) was written by me, including the division of responsibilities among files and the design and drawing of the module relationship diagram.
