@@ -44,14 +44,17 @@ void checkout(Storage* storage,
         Product* product = findProduct(storage, cart_item->pid);
         if(product == NULL){
             printf("ERR NO_PRODUCT\n");
+            removeCart(cartlist, cid); 
             return;
         }
         if(product->price == -1){
             printf("ERR NO_PRICE\n");
+            removeCart(cartlist, cid); 
             return;
         }
         if(product->stock < cart_item->qty){
             printf("ERR INSUFFICIENT %s\n", cart_item->pid);
+            removeCart(cartlist, cid); 
             return;
         }
         cart_item = cart_item->next;
